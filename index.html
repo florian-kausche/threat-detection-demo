@@ -4,202 +4,404 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>CyberSentinel AI — Threat Detection System</title>
-
-  <!-- Tailwind CSS v4 (CDN) -->
-  <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
-
-  <!-- JetBrains Mono font -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700;900&display=swap" rel="stylesheet" />
-
-  <style type="text/tailwindcss">
-    @theme {
-      --font-mono: 'JetBrains Mono', monospace;
-      --color-bg-base:    #080b14;
-      --color-bg-panel:   #070a13;
-      --color-bg-card:    #0a0f1e;
-      --color-bg-deep:    #050810;
-      --color-border:     #1a2744;
-      --color-critical:   #ff3b30;
-      --color-high:       #ff9500;
-      --color-medium:     #ffcc00;
-      --color-low:        #34c759;
-      --color-accent:     #3a7bd5;
-      --color-text-dim:   #445566;
-      --color-text-mid:   #778899;
-      --color-text-light: #c8d6e8;
-      --color-text-bright:#e8f4fd;
+  <style>
+    :root {
+      --bg-base:    #080b14;
+      --bg-panel:   #070a13;
+      --bg-card:    #0a0f1e;
+      --bg-deep:    #050810;
+      --border:     #1a2744;
+      --critical:   #ff3b30;
+      --high:       #ff9500;
+      --medium:     #ffcc00;
+      --low:        #34c759;
+      --accent:     #3a7bd5;
+      --dim:        #445566;
+      --mid:        #778899;
+      --light:      #c8d6e8;
+      --bright:     #e8f4fd;
     }
-
-    * { box-sizing: border-box; }
-
+    * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
-      font-family: var(--font-mono);
-      background: var(--color-bg-base);
-      color: var(--color-text-light);
-      margin: 0;
-      height: 100vh;
-      overflow: hidden;
+      font-family: 'JetBrains Mono', monospace;
+      background: var(--bg-base);
+      color: var(--light);
+      min-height: 100vh;
+      overflow: auto;
     }
-
     ::-webkit-scrollbar { width: 4px; }
-    ::-webkit-scrollbar-track { background: var(--color-bg-deep); }
-    ::-webkit-scrollbar-thumb { background: var(--color-border); border-radius: 2px; }
-
-    @keyframes pulse-dot {
-      0%, 100% { opacity: 1; }
-      50%       { opacity: 0.25; }
-    }
+    ::-webkit-scrollbar-track { background: var(--bg-deep); }
+    ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+    @keyframes pulse-dot { 0%,100%{opacity:1} 50%{opacity:.25} }
     .pulsing { animation: pulse-dot 1s ease-in-out infinite; }
-
-    /* SVG ring transition */
     .risk-ring { transition: stroke-dasharray 1s ease; }
-
-    /* Threat card expand animation */
-    .mitigation-panel {
-      overflow: hidden;
-      max-height: 0;
-      transition: max-height 0.35s ease;
-    }
-    .mitigation-panel.open { max-height: 600px; }
-
-    /* Log row hover */
+    .mitigation-panel { overflow:hidden; max-height:0; transition:max-height .35s ease; }
+    .mitigation-panel.open { max-height:600px; }
     .log-row:not(.highlighted):hover { background: #111 !important; }
+
+    /* ── Onboarding Overlay ── */
+    #onboarding-overlay {
+      position: fixed; inset: 0; z-index: 100;
+      background: rgba(5,8,16,0.94);
+      display: flex; align-items: center; justify-content: center;
+      backdrop-filter: blur(4px);
+    }
+    #onboarding-box {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      width: 520px;
+      max-width: 92vw;
+      overflow: hidden;
+    }
+    .ob-header {
+      background: linear-gradient(135deg,#0d1117,#0a0f1e);
+      border-bottom: 1px solid var(--border);
+      padding: 20px 24px 16px;
+    }
+    .ob-steps { padding: 8px 0; }
+    .ob-step {
+      display: flex; gap: 16px; align-items: flex-start;
+      padding: 14px 24px;
+      border-bottom: 1px solid #0d1220;
+      transition: background .2s;
+    }
+    .ob-step.active { background: rgba(58,123,213,0.06); }
+    .ob-step-num {
+      width: 28px; height: 28px; border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 11px; font-weight: 900; flex-shrink: 0;
+      border: 1.5px solid var(--border);
+      color: var(--dim);
+    }
+    .ob-step.active .ob-step-num {
+      border-color: var(--accent);
+      color: var(--accent);
+      background: rgba(58,123,213,0.12);
+    }
+    .ob-step.done .ob-step-num {
+      background: rgba(52,199,89,0.1);
+      border-color: #34c759;
+      color: #34c759;
+    }
+    .ob-step-title { font-size: 12px; font-weight: 700; color: var(--bright); margin-bottom: 3px; }
+    .ob-step.active .ob-step-title { color: #a8d4ff; }
+    .ob-step-desc { font-size: 10px; color: var(--mid); line-height: 1.6; }
+    .ob-footer {
+      padding: 16px 24px;
+      display: flex; align-items: center; justify-content: space-between;
+      border-top: 1px solid var(--border);
+    }
+    .ob-dots { display:flex; gap:6px; }
+    .ob-dot { width:6px; height:6px; border-radius:50%; background: var(--border); transition:background .2s; }
+    .ob-dot.active { background: var(--accent); }
+    .ob-btn {
+      padding: 8px 20px; border-radius: 6px; font-size: 11px;
+      font-weight: 700; font-family: 'JetBrains Mono', monospace;
+      tracking-widest: 1px; letter-spacing: 1px;
+      border: none; cursor: pointer; transition: all .2s;
+    }
+    .ob-btn-primary {
+      background: linear-gradient(135deg,#0066ff,#0044bb);
+      color: #fff;
+    }
+    .ob-btn-primary:hover { background: linear-gradient(135deg,#0077ff,#0055cc); }
+    .ob-btn-skip { background: transparent; color: var(--dim); }
+    .ob-btn-skip:hover { color: var(--mid); }
+
+    /* ── Generate Modal ── */
+    #gen-modal {
+      position: fixed; inset: 0; z-index: 90;
+      background: rgba(5,8,16,0.92);
+      display: none; align-items: center; justify-content: center;
+      backdrop-filter: blur(3px);
+    }
+    #gen-modal.open { display: flex; }
+    #gen-box {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      width: 460px; max-width: 92vw;
+      padding: 28px;
+    }
+    .gen-spinner {
+      width: 40px; height: 40px; margin: 0 auto 16px;
+      border: 3px solid var(--border);
+      border-top-color: var(--accent);
+      border-radius: 50%;
+      animation: spin .8s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* ── Buttons ── */
+    button { font-family: 'JetBrains Mono', monospace; }
+    #scan-btn, #gen-btn {
+      padding: 7px 16px; border-radius: 6px; font-size: 11px;
+      font-weight: 700; letter-spacing: 1px;
+      border: none; cursor: pointer; transition: all .15s;
+      color: #fff;
+    }
+    #scan-btn { background: linear-gradient(135deg,#0066ff,#0044bb); }
+    #gen-btn  { background: linear-gradient(135deg,#1a3a1a,#0a2a0a); color: #34c759; border: 1px solid #1a3a1a; }
+    #gen-btn:hover { background: linear-gradient(135deg,#1f4a1f,#0f3a0f); }
+    #help-btn {
+      width: 28px; height: 28px; border-radius: 50%;
+      background: transparent; border: 1px solid var(--border);
+      color: var(--dim); font-size: 11px; font-weight: 700;
+      cursor: pointer; transition: all .15s;
+    }
+    #help-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+    @media (max-width: 980px) {
+      #app-header {
+        padding: 10px 12px !important;
+      }
+      #main-grid {
+        grid-template-columns: 1fr !important;
+        height: auto !important;
+      }
+      #logs-panel {
+        border-right: none !important;
+        border-bottom: 1px solid var(--border);
+      }
+      #threat-panel {
+        max-height: none !important;
+      }
+      #log-columns,
+      .log-row {
+        min-width: 780px;
+      }
+      #log-stream {
+        overflow: auto !important;
+      }
+      #scan-btn,
+      #gen-btn {
+        width: 100%;
+      }
+      #stats-wrap {
+        width: 100%;
+        justify-content: space-between;
+      }
+    }
   </style>
 </head>
-
 <body>
 
-<!-- ═══════════════════════════════ HEADER ═══════════════════════════════ -->
-<header class="flex items-center justify-between px-7 py-4 border-b"
-        style="background: linear-gradient(135deg,#0d1117,#0a0f1e); border-color: var(--color-border);">
-
-  <div class="flex items-center gap-3.5">
-    <div class="w-9 h-9 rounded-lg flex items-center justify-center text-lg shrink-0"
-         style="background: linear-gradient(135deg,#00d2ff,#3a7bd5);">🛡</div>
-    <div>
-      <div class="text-base font-bold tracking-wide" style="color: var(--color-text-bright);">CyberSentinel AI</div>
-      <div class="text-[10px] tracking-[2px]" style="color: var(--color-text-dim);">
-        THREAT DETECTION SYSTEM · UNIVERSITY OF GHANA
+<!-- ══════════════ ONBOARDING OVERLAY ══════════════ -->
+<div id="onboarding-overlay">
+  <div id="onboarding-box">
+    <div class="ob-header">
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px;">
+        <div style="width:36px;height:36px;border-radius:8px;background:linear-gradient(135deg,#00d2ff,#3a7bd5);display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0;">🛡</div>
+        <div>
+          <div style="font-size:15px;font-weight:900;color:var(--bright);">CyberSentinel AI</div>
+          <div style="font-size:9px;letter-spacing:2px;color:var(--dim);">THREAT DETECTION SYSTEM · QUICK START GUIDE</div>
+        </div>
+      </div>
+      <div style="font-size:10px;color:var(--mid);line-height:1.6;">
+        Follow these steps to begin analyzing network logs for security threats.
       </div>
     </div>
-  </div>
 
-  <div class="flex items-center gap-2">
-    <div id="status-dot" class="w-2 h-2 rounded-full" style="background:#333;"></div>
-    <span id="status-label" class="text-[11px]" style="color: var(--color-text-dim);">STANDBY</span>
+    <div class="ob-steps" id="ob-steps">
+      <div class="ob-step active" data-step="0">
+        <div class="ob-step-num">01</div>
+        <div>
+          <div class="ob-step-title">Start a Log Scan</div>
+          <div class="ob-step-desc">Click <strong style="color:#a8d4ff;">▶ START LOG SCAN</strong> to stream network log entries through the AI detection engine. Logs appear in real-time in the left panel.</div>
+        </div>
+      </div>
+      <div class="ob-step" data-step="1">
+        <div class="ob-step-num">02</div>
+        <div>
+          <div class="ob-step-title">Watch Threats Emerge</div>
+          <div class="ob-step-desc">As logs stream in, the right panel reveals detected threats — first as <strong style="color:#ffcc00;">DETECTING…</strong> and then confirmed once all related logs are seen.</div>
+        </div>
+      </div>
+      <div class="ob-step" data-step="2">
+        <div class="ob-step-num">03</div>
+        <div>
+          <div class="ob-step-title">Investigate a Threat</div>
+          <div class="ob-step-desc">Click any <strong style="color:var(--critical);">⚠ CONFIRMED</strong> threat card to expand AI-recommended mitigations and highlight the related log entries.</div>
+        </div>
+      </div>
+      <div class="ob-step" data-step="3">
+        <div class="ob-step-num">04</div>
+        <div>
+          <div class="ob-step-title">Generate New Scenarios</div>
+          <div class="ob-step-desc">Use <strong style="color:#34c759;">✦ GENERATE NEW SCENARIO</strong> to ask Claude AI to create a fresh, randomized threat dataset — different attack vectors every time.</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="ob-footer">
+      <button class="ob-btn ob-btn-skip" onclick="closeOnboarding()">Skip</button>
+      <div class="ob-dots" id="ob-dots">
+        <div class="ob-dot active"></div>
+        <div class="ob-dot"></div>
+        <div class="ob-dot"></div>
+        <div class="ob-dot"></div>
+      </div>
+      <button class="ob-btn ob-btn-primary" id="ob-next-btn" onclick="obNext()">Next →</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════ GENERATE MODAL ══════════════ -->
+<div id="gen-modal">
+  <div id="gen-box" style="text-align:center;">
+    <div class="gen-spinner" id="gen-spinner"></div>
+    <div style="font-size:13px;font-weight:700;color:var(--bright);margin-bottom:8px;" id="gen-status-text">Generating New Threat Scenario…</div>
+    <div style="font-size:10px;color:var(--mid);line-height:1.6;" id="gen-sub-text">Claude AI is synthesizing a new set of log entries and threat patterns. This may take a moment.</div>
+    <div id="gen-error" style="display:none;margin-top:16px;">
+      <div style="font-size:10px;color:var(--critical);margin-bottom:12px;" id="gen-error-msg"></div>
+      <button onclick="closeGenModal()" style="padding:7px 18px;background:transparent;border:1px solid var(--border);border-radius:6px;color:var(--mid);font-size:10px;cursor:pointer;font-family:'JetBrains Mono',monospace;">Close</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════ HEADER ══════════════ -->
+<header id="app-header" style="display:flex;align-items:center;justify-content:space-between;padding:14px 28px;background:linear-gradient(135deg,#0d1117,#0a0f1e);border-bottom:1px solid var(--border);">
+  <div style="display:flex;align-items:center;gap:12px;">
+    <div style="width:36px;height:36px;border-radius:8px;background:linear-gradient(135deg,#00d2ff,#3a7bd5);display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0;">🛡</div>
+    <div>
+      <div style="font-size:14px;font-weight:900;letter-spacing:.5px;color:var(--bright);">CyberSentinel AI</div>
+      <div style="font-size:9px;letter-spacing:2px;color:var(--dim);">THREAT DETECTION SYSTEM · UNIVERSITY OF GHANA</div>
+    </div>
+  </div>
+  <div style="display:flex;align-items:center;gap:12px;">
+    <button id="help-btn" onclick="openOnboarding()" title="How to use">?</button>
+    <div style="display:flex;align-items:center;gap:6px;">
+      <div id="status-dot" style="width:8px;height:8px;border-radius:50%;background:#333;"></div>
+      <span id="status-label" style="font-size:10px;color:var(--dim);">STANDBY</span>
+    </div>
   </div>
 </header>
 
-<!-- ═══════════════════════════════ MAIN GRID ════════════════════════════ -->
-<div class="grid" style="grid-template-columns:1fr 360px; height:calc(100vh - 69px);">
+<!-- ══════════════ MAIN GRID ══════════════ -->
+<div id="main-grid" style="display:grid;grid-template-columns:1fr 360px;height:calc(100vh - 67px);">
 
-  <!-- ───────────────────── LEFT — LOG STREAM ───────────────────── -->
-  <div class="flex flex-col" style="border-right:1px solid var(--color-border);">
+  <!-- ── LEFT: LOG STREAM ── -->
+  <div id="logs-panel" style="display:flex;flex-direction:column;border-right:1px solid var(--border);">
 
-    <!-- Scan controls -->
-    <div class="flex items-center gap-4 px-5 py-3.5"
-         style="background:var(--color-bg-card); border-bottom:1px solid var(--color-border);">
+    <!-- Controls bar -->
+    <div style="display:flex;align-items:center;gap:10px;padding:10px 16px;background:var(--bg-card);border-bottom:1px solid var(--border);flex-wrap:wrap;">
+      <button id="scan-btn" onclick="startScan()">▶ START LOG SCAN</button>
+      <button id="gen-btn" onclick="generateScenario()">✦ GENERATE NEW SCENARIO</button>
 
-      <button id="scan-btn" onclick="startScan()"
-              class="px-5 py-2 rounded-md text-xs font-bold tracking-widest text-white transition-all cursor-pointer border-0"
-              style="background:linear-gradient(135deg,#0066ff,#0044bb);">
-        ▶ START LOG SCAN
-      </button>
-
-      <!-- Progress bar (hidden initially) -->
-      <div id="progress-wrap" class="flex-1 flex items-center gap-2.5 hidden">
-        <div class="flex-1 h-1 rounded-sm overflow-hidden" style="background:#111;">
-          <div id="progress-bar" class="h-full rounded-sm transition-all duration-200"
-               style="background:linear-gradient(90deg,#0066ff,#00d2ff); width:0%;"></div>
+      <div id="progress-wrap" style="flex:1;display:none;align-items:center;gap:8px;min-width:120px;">
+        <div style="flex:1;height:3px;border-radius:2px;overflow:hidden;background:#111;">
+          <div id="progress-bar" style="height:100%;border-radius:2px;background:linear-gradient(90deg,#0066ff,#00d2ff);width:0%;transition:width .2s;"></div>
         </div>
-        <span id="progress-pct" class="text-[11px] w-9 shrink-0" style="color:var(--color-text-dim);">0%</span>
+        <span id="progress-pct" style="font-size:10px;color:var(--dim);width:32px;flex-shrink:0;">0%</span>
       </div>
 
-      <!-- Stats (hidden initially) -->
-      <div id="stats-wrap" class="flex gap-4 ml-auto hidden">
-        <div class="text-center">
-          <div id="stat-logs" class="text-lg font-black" style="color:var(--color-accent);">0</div>
-          <div class="text-[8px] tracking-[1.5px]" style="color:var(--color-text-dim);">LOGS</div>
-        </div>
-        <div class="text-center">
-          <div id="stat-threats" class="text-lg font-black" style="color:var(--color-high);">0</div>
-          <div class="text-[8px] tracking-[1.5px]" style="color:var(--color-text-dim);">THREATS</div>
-        </div>
-        <div class="text-center">
-          <div id="stat-critical" class="text-lg font-black" style="color:var(--color-critical);">0</div>
-          <div class="text-[8px] tracking-[1.5px]" style="color:var(--color-text-dim);">CRITICAL</div>
-        </div>
-        <div class="text-center">
-          <div id="stat-high" class="text-lg font-black" style="color:var(--color-high);">0</div>
-          <div class="text-[8px] tracking-[1.5px]" style="color:var(--color-text-dim);">HIGH</div>
-        </div>
+      <div id="stats-wrap" style="display:none;align-items:center;gap:16px;margin-left:auto;">
+        <div style="text-align:center;"><div id="stat-logs" style="font-size:16px;font-weight:900;color:var(--accent);">0</div><div style="font-size:7px;letter-spacing:1.5px;color:var(--dim);">LOGS</div></div>
+        <div style="text-align:center;"><div id="stat-threats" style="font-size:16px;font-weight:900;color:var(--high);">0</div><div style="font-size:7px;letter-spacing:1.5px;color:var(--dim);">THREATS</div></div>
+        <div style="text-align:center;"><div id="stat-critical" style="font-size:16px;font-weight:900;color:var(--critical);">0</div><div style="font-size:7px;letter-spacing:1.5px;color:var(--dim);">CRITICAL</div></div>
+        <div style="text-align:center;"><div id="stat-high" style="font-size:16px;font-weight:900;color:var(--high);">0</div><div style="font-size:7px;letter-spacing:1.5px;color:var(--dim);">HIGH</div></div>
       </div>
     </div>
 
     <!-- Column headers -->
-    <div class="grid px-3 py-1.5 text-[9px] font-bold tracking-[1.5px]"
-         style="grid-template-columns:160px 120px 100px 1fr 80px 70px; gap:8px;
-                color:var(--color-text-dim); border-bottom:1px solid var(--color-border);">
-      <span>TIME</span><span>IP ADDRESS</span><span>USER</span>
-      <span>EVENT DETAIL</span><span>STATUS</span><span>SEVERITY</span>
+    <div style="overflow-x:auto;">
+      <div id="log-columns" style="display:grid;grid-template-columns:150px 115px 95px 1fr 70px 70px;gap:8px;padding:6px 12px;font-size:8px;font-weight:700;letter-spacing:1.5px;color:var(--dim);border-bottom:1px solid var(--border);">
+        <span>TIME</span><span>IP ADDRESS</span><span>USER</span><span>EVENT DETAIL</span><span>STATUS</span><span>SEVERITY</span>
+      </div>
     </div>
 
-    <!-- Log rows -->
-    <div id="log-stream" class="flex-1 overflow-y-auto" style="background:var(--color-bg-deep);">
-      <!-- Idle state -->
-      <div id="log-idle" class="h-full flex flex-col items-center justify-center gap-3"
-           style="color:var(--color-text-dim);">
-        <div class="text-5xl">📋</div>
-        <div class="text-sm tracking-widest">AWAITING LOG INGESTION</div>
-        <div class="text-xs" style="color:#222;">Press START to begin AI-assisted analysis</div>
+    <!-- Log rows area -->
+    <div id="log-stream" style="flex:1;overflow:auto;background:var(--bg-deep);">
+      <div id="log-idle" style="height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;color:var(--dim);">
+        <div style="font-size:40px;">📋</div>
+        <div style="font-size:12px;letter-spacing:3px;">AWAITING LOG INGESTION</div>
+        <div style="font-size:10px;color:#222;">Press START SCAN or GENERATE NEW SCENARIO to begin</div>
       </div>
     </div>
   </div>
 
-  <!-- ───────────────────── RIGHT — THREAT PANEL ────────────────── -->
-  <div class="flex flex-col overflow-y-auto" style="background:var(--color-bg-panel);">
-
-    <div class="px-4 py-3.5 text-[10px] font-bold tracking-[2px]"
-         style="border-bottom:1px solid var(--color-border); color:var(--color-text-dim);">
-      AI THREAT ANALYSIS
+  <!-- ── RIGHT: THREAT PANEL ── -->
+  <div id="threat-panel" style="display:flex;flex-direction:column;overflow-y:auto;background:var(--bg-panel);">
+    <div style="padding:12px 16px;font-size:9px;font-weight:700;letter-spacing:2px;color:var(--dim);border-bottom:1px solid var(--border);">AI THREAT ANALYSIS</div>
+    <div id="threat-idle" style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;color:#223;">
+      <div style="font-size:36px;">🔍</div>
+      <div style="font-size:10px;letter-spacing:2px;">NO SCAN IN PROGRESS</div>
     </div>
-
-    <!-- Idle placeholder -->
-    <div id="threat-idle" class="flex-1 flex flex-col items-center justify-center gap-2"
-         style="color:#223;">
-      <div class="text-4xl">🔍</div>
-      <div class="text-[11px] tracking-widest">NO SCAN IN PROGRESS</div>
-    </div>
-
-    <!-- Threat cards container -->
-    <div id="threat-list" class="p-3 hidden"></div>
+    <div id="threat-list" style="padding:12px;display:none;"></div>
   </div>
 </div>
 
-<!-- ═══════════════════════════════ JAVASCRIPT ════════════════════════════ -->
 <script>
-/* ─── Data ─────────────────────────────────────────────────────────────── */
-const LOGS = [
-  { id:1,  time:"02:13:47", ip:"192.168.1.105", user:"jkwame",   action:"LOGIN_FAIL",    resource:"/admin",          status:401, severity:"medium",   detail:"Failed login attempt" },
-  { id:2,  time:"02:13:49", ip:"192.168.1.105", user:"jkwame",   action:"LOGIN_FAIL",    resource:"/admin",          status:401, severity:"medium",   detail:"Failed login attempt" },
-  { id:3,  time:"02:13:51", ip:"192.168.1.105", user:"jkwame",   action:"LOGIN_FAIL",    resource:"/admin",          status:401, severity:"medium",   detail:"Failed login attempt" },
-  { id:4,  time:"02:13:52", ip:"192.168.1.105", user:"jkwame",   action:"LOGIN_FAIL",    resource:"/admin",          status:401, severity:"high",     detail:"Brute force pattern detected" },
-  { id:5,  time:"02:14:01", ip:"192.168.1.105", user:"jkwame",   action:"LOGIN_SUCCESS", resource:"/admin",          status:200, severity:"critical", detail:"Login after repeated failures — account compromise suspected" },
-  { id:6,  time:"03:00:00", ip:"10.0.0.88",     user:"sys_backup",action:"FILE_ACCESS",  resource:"/etc/passwd",     status:200, severity:"high",     detail:"Sensitive file read by non-privileged user" },
-  { id:7,  time:"03:00:05", ip:"10.0.0.88",     user:"sys_backup",action:"FILE_ACCESS",  resource:"/etc/shadow",     status:200, severity:"critical", detail:"Shadow file read — potential credential harvesting" },
-  { id:8,  time:"04:22:18", ip:"41.74.123.9",   user:"anonymous", action:"PORT_SCAN",    resource:"NETWORK",         status:0,   severity:"high",     detail:"External IP scanning ports 22, 80, 443, 3306, 8080" },
-  { id:9,  time:"05:10:33", ip:"172.16.0.44",   user:"akofi",    action:"DATA_EXPORT",   resource:"/db/customers",   status:200, severity:"critical", detail:"Unusually large data export — 52MB transferred off-hours" },
-  { id:10, time:"06:45:00", ip:"192.168.1.200", user:"guest",    action:"SQL_INJECT",    resource:"/api/login",      status:500, severity:"critical", detail:"SQL injection attempt: ' OR '1'='1 detected in request body" },
-  { id:11, time:"07:30:12", ip:"192.168.1.50",  user:"mawuli",   action:"LOGIN_SUCCESS", resource:"/dashboard",      status:200, severity:"low",      detail:"Normal login during business hours" },
-  { id:12, time:"08:01:44", ip:"192.168.1.50",  user:"mawuli",   action:"FILE_ACCESS",   resource:"/reports/q3",     status:200, severity:"low",      detail:"Routine file access" },
-  { id:13, time:"09:15:22", ip:"192.168.1.77",  user:"admin",    action:"CONFIG_CHANGE", resource:"/firewall/rules", status:200, severity:"medium",   detail:"Firewall rule modified — verify authorization" },
-  { id:14, time:"11:00:00", ip:"198.51.100.4",  user:"anonymous",action:"XSS_ATTEMPT",   resource:"/search",         status:400, severity:"high",     detail:"Cross-site scripting payload in search parameter" },
-  { id:15, time:"23:58:55", ip:"10.0.0.15",     user:"naa",      action:"AFTER_HOURS",   resource:"/payroll",        status:200, severity:"high",     detail:"Sensitive payroll access at 11:58 PM" },
+/* ─────────────────────────────────────────────────────
+   ONBOARDING
+───────────────────────────────────────────────────── */
+let obCurrentStep = 0;
+const OB_STEPS = 4;
+
+function obNext() {
+  const steps = document.querySelectorAll('.ob-step');
+  const dots   = document.querySelectorAll('.ob-dot');
+
+  steps[obCurrentStep].classList.remove('active');
+  steps[obCurrentStep].classList.add('done');
+  steps[obCurrentStep].querySelector('.ob-step-num').textContent = '✓';
+
+  obCurrentStep++;
+
+  if (obCurrentStep >= OB_STEPS) {
+    closeOnboarding();
+    return;
+  }
+
+  steps[obCurrentStep].classList.add('active');
+  dots.forEach((d,i) => d.classList.toggle('active', i === obCurrentStep));
+
+  const btn = document.getElementById('ob-next-btn');
+  btn.textContent = obCurrentStep === OB_STEPS - 1 ? 'Get Started →' : 'Next →';
+}
+
+function closeOnboarding() {
+  document.getElementById('onboarding-overlay').style.display = 'none';
+}
+
+function openOnboarding() {
+  obCurrentStep = 0;
+  document.querySelectorAll('.ob-step').forEach((s,i) => {
+    s.classList.remove('active','done');
+    s.querySelector('.ob-step-num').textContent = String(i+1).padStart(2,'0');
+    if(i===0) s.classList.add('active');
+  });
+  document.querySelectorAll('.ob-dot').forEach((d,i) => d.classList.toggle('active', i===0));
+  document.getElementById('ob-next-btn').textContent = 'Next →';
+  document.getElementById('onboarding-overlay').style.display = 'flex';
+}
+
+/* ─────────────────────────────────────────────────────
+   DEFAULT DATA
+───────────────────────────────────────────────────── */
+const DEFAULT_LOGS = [
+  { id:1,  time:"02:13:47", ip:"192.168.1.105", user:"jkwame",    action:"LOGIN_FAIL",    resource:"/admin",          status:401, severity:"medium",   detail:"Failed login attempt" },
+  { id:2,  time:"02:13:49", ip:"192.168.1.105", user:"jkwame",    action:"LOGIN_FAIL",    resource:"/admin",          status:401, severity:"medium",   detail:"Failed login attempt" },
+  { id:3,  time:"02:13:51", ip:"192.168.1.105", user:"jkwame",    action:"LOGIN_FAIL",    resource:"/admin",          status:401, severity:"medium",   detail:"Failed login attempt" },
+  { id:4,  time:"02:13:52", ip:"192.168.1.105", user:"jkwame",    action:"LOGIN_FAIL",    resource:"/admin",          status:401, severity:"high",     detail:"Brute force pattern detected" },
+  { id:5,  time:"02:14:01", ip:"192.168.1.105", user:"jkwame",    action:"LOGIN_SUCCESS", resource:"/admin",          status:200, severity:"critical", detail:"Login after repeated failures — account compromise suspected" },
+  { id:6,  time:"03:00:00", ip:"10.0.0.88",     user:"sys_backup",action:"FILE_ACCESS",   resource:"/etc/passwd",     status:200, severity:"high",     detail:"Sensitive file read by non-privileged user" },
+  { id:7,  time:"03:00:05", ip:"10.0.0.88",     user:"sys_backup",action:"FILE_ACCESS",   resource:"/etc/shadow",     status:200, severity:"critical", detail:"Shadow file read — potential credential harvesting" },
+  { id:8,  time:"04:22:18", ip:"41.74.123.9",   user:"anonymous", action:"PORT_SCAN",     resource:"NETWORK",         status:0,   severity:"high",     detail:"External IP scanning ports 22, 80, 443, 3306, 8080" },
+  { id:9,  time:"05:10:33", ip:"172.16.0.44",   user:"akofi",     action:"DATA_EXPORT",   resource:"/db/customers",   status:200, severity:"critical", detail:"Unusually large data export — 52MB transferred off-hours" },
+  { id:10, time:"06:45:00", ip:"192.168.1.200", user:"guest",     action:"SQL_INJECT",    resource:"/api/login",      status:500, severity:"critical", detail:"SQL injection attempt: ' OR '1'='1 detected in request body" },
+  { id:11, time:"07:30:12", ip:"192.168.1.50",  user:"mawuli",    action:"LOGIN_SUCCESS", resource:"/dashboard",      status:200, severity:"low",      detail:"Normal login during business hours" },
+  { id:12, time:"08:01:44", ip:"192.168.1.50",  user:"mawuli",    action:"FILE_ACCESS",   resource:"/reports/q3",     status:200, severity:"low",      detail:"Routine file access" },
+  { id:13, time:"09:15:22", ip:"192.168.1.77",  user:"admin",     action:"CONFIG_CHANGE", resource:"/firewall/rules", status:200, severity:"medium",   detail:"Firewall rule modified — verify authorization" },
+  { id:14, time:"11:00:00", ip:"198.51.100.4",  user:"anonymous", action:"XSS_ATTEMPT",   resource:"/search",         status:400, severity:"high",     detail:"Cross-site scripting payload in search parameter" },
+  { id:15, time:"23:58:55", ip:"10.0.0.15",     user:"naa",       action:"AFTER_HOURS",   resource:"/payroll",        status:200, severity:"high",     detail:"Sensitive payroll access at 11:58 PM" },
 ];
 
-const THREATS = [
+const DEFAULT_THREATS = [
   {
     id:"BF001", name:"Brute Force Attack", type:"Authentication Attack", riskScore:92, logs:[1,2,3,4,5],
     description:"User 'jkwame' from 192.168.1.105 attempted login 4 times in 5 seconds before succeeding. Classic brute-force pattern consistent with credential stuffing.",
@@ -227,11 +429,20 @@ const THREATS = [
   {
     id:"SC001", name:"Network Reconnaissance", type:"External Port Scan", riskScore:74, logs:[8],
     description:"External IP 41.74.123.9 (Ghana/West Africa ASN) scanned common ports: 22 (SSH), 80 (HTTP), 443 (HTTPS), 3306 (MySQL), 8080. Likely automated recon tool.",
-    mitigations:["Block scanning IP at network perimeter immediately","Ensure port 3306 is not exposed to public internet","Review firewall egress and ingress rules","Enable IDS/IPS signatures for port scan detection","Report IP to abuse@<ISP> if scanning persists"],
+    mitigations:["Block scanning IP at network perimeter immediately","Ensure port 3306 is not exposed to public internet","Review firewall egress and ingress rules","Enable IDS/IPS signatures for port scan detection","Report IP to abuse@ISP if scanning persists"],
     iocTags:["port-scan","external-recon","pre-attack-recon"]
   }
 ];
 
+/* ─────────────────────────────────────────────────────
+   ACTIVE DATA (mutated by generator)
+───────────────────────────────────────────────────── */
+let LOGS    = [...DEFAULT_LOGS];
+let THREATS = [...DEFAULT_THREATS];
+
+/* ─────────────────────────────────────────────────────
+   SEVERITY CONFIG
+───────────────────────────────────────────────────── */
 const SEV = {
   critical: { color:"#ff3b30", bg:"rgba(255,59,48,0.12)",  label:"CRITICAL" },
   high:     { color:"#ff9500", bg:"rgba(255,149,0,0.12)",  label:"HIGH"     },
@@ -239,116 +450,113 @@ const SEV = {
   low:      { color:"#34c759", bg:"rgba(52,199,89,0.12)",  label:"LOW"      },
 };
 
-/* ─── State ─────────────────────────────────────────────────────────────── */
-let phase          = "idle";   // idle | scanning | done
+/* ─────────────────────────────────────────────────────
+   STATE
+───────────────────────────────────────────────────── */
+let phase          = "idle";
 let visibleLogIds  = new Set();
 let selectedThreat = null;
 let scanInterval   = null;
 
-/* ─── DOM refs ──────────────────────────────────────────────────────────── */
-const $scanBtn      = document.getElementById("scan-btn");
-const $statusDot    = document.getElementById("status-dot");
-const $statusLabel  = document.getElementById("status-label");
-const $progressWrap = document.getElementById("progress-wrap");
-const $progressBar  = document.getElementById("progress-bar");
-const $progressPct  = document.getElementById("progress-pct");
-const $statsWrap    = document.getElementById("stats-wrap");
-const $logStream    = document.getElementById("log-stream");
-const $logIdle      = document.getElementById("log-idle");
-const $threatIdle   = document.getElementById("threat-idle");
-const $threatList   = document.getElementById("threat-list");
+/* ─────────────────────────────────────────────────────
+   DOM REFS
+───────────────────────────────────────────────────── */
+const $scanBtn      = document.getElementById('scan-btn');
+const $genBtn       = document.getElementById('gen-btn');
+const $statusDot    = document.getElementById('status-dot');
+const $statusLabel  = document.getElementById('status-label');
+const $progressWrap = document.getElementById('progress-wrap');
+const $progressBar  = document.getElementById('progress-bar');
+const $progressPct  = document.getElementById('progress-pct');
+const $statsWrap    = document.getElementById('stats-wrap');
+const $logStream    = document.getElementById('log-stream');
+const $logIdle      = document.getElementById('log-idle');
+const $threatIdle   = document.getElementById('threat-idle');
+const $threatList   = document.getElementById('threat-list');
 
-/* ─── Helpers ───────────────────────────────────────────────────────────── */
+/* ─────────────────────────────────────────────────────
+   HELPERS
+───────────────────────────────────────────────────── */
 function scoreColor(s) {
   return s >= 90 ? "#ff3b30" : s >= 75 ? "#ff9500" : "#ffcc00";
 }
 
 function riskMeterSVG(score) {
-  const circ = 2 * Math.PI * 32; // ≈ 201.06
+  const circ = 2 * Math.PI * 32;
   const dash  = (score / 100) * circ;
   const col   = scoreColor(score);
-  return `
-    <div style="position:relative;width:80px;height:80px;flex-shrink:0;">
-      <svg width="80" height="80" viewBox="0 0 80 80">
-        <circle cx="40" cy="40" r="32" fill="none" stroke="#1a1a2e" stroke-width="8"/>
-        <circle cx="40" cy="40" r="32" fill="none"
-          stroke="${col}" stroke-width="8"
-          stroke-dasharray="${dash} ${circ}"
-          stroke-linecap="round"
-          transform="rotate(-90 40 40)"
-          class="risk-ring"/>
-      </svg>
-      <div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;">
-        <span style="color:${col};font-weight:900;font-size:18px;">${score}</span>
-        <span style="color:#666;font-size:8px;letter-spacing:1px;">RISK</span>
-      </div>
-    </div>`;
+  return `<div style="position:relative;width:72px;height:72px;flex-shrink:0;">
+    <svg width="72" height="72" viewBox="0 0 80 80">
+      <circle cx="40" cy="40" r="32" fill="none" stroke="#1a1a2e" stroke-width="8"/>
+      <circle cx="40" cy="40" r="32" fill="none" stroke="${col}" stroke-width="8"
+        stroke-dasharray="${dash} ${circ}" stroke-linecap="round"
+        transform="rotate(-90 40 40)" class="risk-ring"/>
+    </svg>
+    <div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;">
+      <span style="color:${col};font-weight:900;font-size:16px;">${score}</span>
+      <span style="color:#666;font-size:7px;letter-spacing:1px;">RISK</span>
+    </div>
+  </div>`;
 }
 
 function logRowHTML(log) {
-  const cfg = SEV[log.severity];
-  return `
-    <div id="log-${log.id}" data-id="${log.id}" class="log-row"
-         style="display:grid;grid-template-columns:160px 120px 100px 1fr 80px 70px;
-                gap:8px;padding:8px 12px;font-size:11px;
-                background:transparent;
-                border-left:3px solid transparent;
-                border-bottom:1px solid #111;
-                align-items:center;cursor:default;transition:background 0.15s;">
-      <span style="color:#556677;">${log.time}</span>
-      <span style="color:#7c9cb0;">${log.ip}</span>
-      <span style="color:#a0c4ff;">${log.user}</span>
-      <span style="color:#ccc;">${escHtml(log.detail)}</span>
-      <span style="color:#889;">${log.status}</span>
-      <span style="background:${cfg.bg};color:${cfg.color};
-                   padding:2px 6px;border-radius:3px;text-align:center;
-                   font-size:9px;font-weight:700;">${cfg.label}</span>
-    </div>`;
+  const cfg = SEV[log.severity] || SEV.low;
+  return `<div id="log-${log.id}" data-id="${log.id}" class="log-row"
+    style="display:grid;grid-template-columns:150px 115px 95px 1fr 70px 70px;gap:8px;
+           padding:7px 12px;font-size:10px;background:transparent;
+           border-left:3px solid transparent;border-bottom:1px solid #0d0d14;
+           align-items:center;cursor:default;transition:background .15s;">
+    <span style="color:#556677;">${escHtml(log.time)}</span>
+    <span style="color:#7c9cb0;">${escHtml(log.ip)}</span>
+    <span style="color:#a0c4ff;">${escHtml(log.user)}</span>
+    <span style="color:#ccc;">${escHtml(log.detail)}</span>
+    <span style="color:#889;">${log.status}</span>
+    <span style="background:${cfg.bg};color:${cfg.color};padding:2px 5px;border-radius:3px;text-align:center;font-size:8px;font-weight:700;">${cfg.label}</span>
+  </div>`;
 }
 
-function escHtml(str) {
-  return str.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+function escHtml(s) {
+  return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
 }
 
 function highlightLogs(logIds) {
-  // Reset all
-  document.querySelectorAll(".log-row").forEach(el => {
-    el.style.background = "transparent";
-    el.style.borderLeftColor = "transparent";
-    el.classList.add("log-row");
-    el.classList.remove("highlighted");
+  document.querySelectorAll('.log-row').forEach(el => {
+    el.style.background = 'transparent';
+    el.style.borderLeftColor = 'transparent';
+    el.classList.remove('highlighted');
   });
-  // Highlight selected
   logIds.forEach(id => {
-    const el = document.getElementById(`log-${id}`);
+    const el  = document.getElementById(`log-${id}`);
     if (!el) return;
     const log = LOGS.find(l => l.id === id);
-    const cfg = SEV[log.severity];
+    if (!log) return;
+    const cfg = SEV[log.severity] || SEV.low;
     el.style.background = cfg.bg;
     el.style.borderLeftColor = cfg.color;
-    el.classList.add("highlighted");
+    el.classList.add('highlighted');
   });
 }
 
+/* ─────────────────────────────────────────────────────
+   THREAT CARD
+───────────────────────────────────────────────────── */
 function threatCardHTML(threat) {
   const isDetected = threat.logs.every(id => visibleLogIds.has(id));
   const isPartial  = threat.logs.some(id => visibleLogIds.has(id)) && !isDetected;
   const isSelected = selectedThreat === threat.id;
   const col        = scoreColor(threat.riskScore);
-
   if (!isDetected && !isPartial) return "";
 
   const statusBadge = isPartial
-    ? `<span style="font-size:9px;color:#ffcc00;background:rgba(255,204,0,0.12);padding:1px 5px;border-radius:3px;">DETECTING...</span>`
-    : `<span style="font-size:9px;color:${col};background:${col}22;padding:1px 5px;border-radius:3px;font-weight:700;">⚠ CONFIRMED</span>`;
+    ? `<span style="font-size:8px;color:#ffcc00;background:rgba(255,204,0,.12);padding:1px 5px;border-radius:3px;">DETECTING...</span>`
+    : `<span style="font-size:8px;color:${col};background:${col}22;padding:1px 5px;border-radius:3px;font-weight:700;">⚠ CONFIRMED</span>`;
 
   const tags = threat.iocTags.map(t =>
-    `<span style="font-size:9px;color:#3a7bd5;background:rgba(58,123,213,0.08);
-                  padding:2px 6px;border-radius:3px;border:1px solid rgba(58,123,213,0.12);">#${t}</span>`
+    `<span style="font-size:8px;color:#3a7bd5;background:rgba(58,123,213,.08);padding:2px 6px;border-radius:3px;border:1px solid rgba(58,123,213,.12);">#${escHtml(t)}</span>`
   ).join("");
 
   const mitigations = threat.mitigations.map(m =>
-    `<div style="display:flex;gap:8px;margin-bottom:6px;font-size:10px;color:#8ab;">
+    `<div style="display:flex;gap:8px;margin-bottom:6px;font-size:9px;color:#8ab;">
        <span style="color:#34c759;flex-shrink:0;">→</span>
        <span style="line-height:1.5;">${escHtml(m)}</span>
      </div>`
@@ -356,114 +564,106 @@ function threatCardHTML(threat) {
 
   const detailSection = isDetected ? `
     <div style="padding:0 12px 10px;">
-      <div style="font-size:10px;color:#778899;line-height:1.6;margin-bottom:8px;">${escHtml(threat.description)}</div>
+      <div style="font-size:9px;color:#778899;line-height:1.6;margin-bottom:8px;">${escHtml(threat.description)}</div>
       <div style="display:flex;gap:4px;flex-wrap:wrap;">${tags}</div>
     </div>` : "";
 
-  const mitigSection = isSelected ? `
-    <div class="mitigation-panel open"
-         style="border-top:1px solid #1a2744;padding:10px 12px;background:#050810;">
-      <div style="font-size:9px;color:#445566;letter-spacing:1.5px;margin-bottom:8px;font-weight:700;">
-        AI-RECOMMENDED MITIGATIONS
-      </div>
-      ${mitigations}
-    </div>` : `<div class="mitigation-panel" style="border-top:1px solid #1a2744;background:#050810;padding:0 12px;">
-      <div style="font-size:9px;color:#445566;letter-spacing:1.5px;margin-bottom:8px;font-weight:700;">
-        AI-RECOMMENDED MITIGATIONS
-      </div>
+  const mitigSection = `
+    <div class="mitigation-panel${isSelected ? ' open' : ''}"
+         style="border-top:1px solid #1a2744;background:#050810;padding:${isSelected?'10px 12px':'0 12px'};">
+      <div style="font-size:8px;color:#445566;letter-spacing:1.5px;margin-bottom:8px;font-weight:700;">AI-RECOMMENDED MITIGATIONS</div>
       ${mitigations}
     </div>`;
 
-  return `
-    <div id="threat-${threat.id}" class="threat-card" data-id="${threat.id}"
-         onclick="${isDetected ? `selectThreat('${threat.id}')` : ''}"
-         style="margin-bottom:10px;border-radius:8px;
-                border:1px solid ${isSelected ? col : "#1a2744"};
-                background:${isSelected ? col + "10" : "#0a0f1e"};
-                cursor:${isDetected ? "pointer" : "default"};
-                transition:all 0.3s;overflow:hidden;">
-      <div style="padding:10px 12px;display:flex;align-items:flex-start;justify-content:space-between;gap:8px;">
-        <div style="flex:1;">
-          <div style="display:flex;align-items:center;gap:6px;margin-bottom:4px;">
-            ${statusBadge}
-            <span style="font-size:9px;color:#445566;">${threat.id}</span>
-          </div>
-          <div style="font-size:13px;font-weight:700;color:#e8f4fd;margin-bottom:2px;">${threat.name}</div>
-          <div style="font-size:10px;color:#556677;">${threat.type}</div>
+  return `<div id="threat-${threat.id}" class="threat-card" data-id="${threat.id}"
+       onclick="${isDetected ? `selectThreat('${threat.id}')` : ''}"
+       style="margin-bottom:10px;border-radius:8px;
+              border:1px solid ${isSelected ? col : '#1a2744'};
+              background:${isSelected ? col+'10' : '#0a0f1e'};
+              cursor:${isDetected ? 'pointer' : 'default'};
+              transition:all .3s;overflow:hidden;">
+    <div style="padding:10px 12px;display:flex;align-items:flex-start;justify-content:space-between;gap:8px;">
+      <div style="flex:1;">
+        <div style="display:flex;align-items:center;gap:6px;margin-bottom:4px;">
+          ${statusBadge}
+          <span style="font-size:8px;color:#445566;">${threat.id}</span>
         </div>
-        ${isDetected ? riskMeterSVG(threat.riskScore) : ""}
+        <div style="font-size:12px;font-weight:700;color:#e8f4fd;margin-bottom:2px;">${escHtml(threat.name)}</div>
+        <div style="font-size:9px;color:#556677;">${escHtml(threat.type)}</div>
       </div>
-      ${detailSection}
-      ${mitigSection}
-    </div>`;
+      ${isDetected ? riskMeterSVG(threat.riskScore) : ""}
+    </div>
+    ${detailSection}
+    ${mitigSection}
+  </div>`;
 }
 
 function ethicsNote() {
-  return `
-    <div style="margin-top:12px;padding:12px;border-radius:8px;
-                background:#0a1a0a;border:1px solid #1a3a1a;">
-      <div style="font-size:9px;color:#34c759;letter-spacing:1.5px;margin-bottom:6px;font-weight:700;">
-        ETHICAL COMPLIANCE NOTE
-      </div>
-      <div style="font-size:10px;color:#567;line-height:1.7;">
-        All analysis performed on anonymized log metadata only. No personal communication content accessed.
-        Actions require human security officer authorization before execution.
-        Aligned with Ghana Data Protection Act, 2012 and ISO 27001.
-      </div>
-    </div>`;
+  return `<div style="margin-top:12px;padding:12px;border-radius:8px;background:#0a1a0a;border:1px solid #1a3a1a;">
+    <div style="font-size:8px;color:#34c759;letter-spacing:1.5px;margin-bottom:6px;font-weight:700;">ETHICAL COMPLIANCE NOTE</div>
+    <div style="font-size:9px;color:#567;line-height:1.7;">All analysis performed on anonymized log metadata only. No personal communication content accessed. Actions require human security officer authorization before execution. Aligned with Ghana Data Protection Act, 2012 and ISO 27001.</div>
+  </div>`;
 }
 
-/* ─── Render threats panel ───────────────────────────────────────────────── */
+/* ─────────────────────────────────────────────────────
+   RENDER THREATS
+───────────────────────────────────────────────────── */
 function renderThreats() {
   let html = THREATS.map(t => threatCardHTML(t)).join("");
   if (phase === "done") html += ethicsNote();
   $threatList.innerHTML = html;
 }
 
-/* ─── Select threat ──────────────────────────────────────────────────────── */
+/* ─────────────────────────────────────────────────────
+   SELECT THREAT
+───────────────────────────────────────────────────── */
 function selectThreat(id) {
   selectedThreat = selectedThreat === id ? null : id;
   renderThreats();
   const threat = THREATS.find(t => t.id === id);
   if (threat && selectedThreat) {
     highlightLogs(threat.logs);
-    // Scroll first matching log into view
     const firstEl = document.getElementById(`log-${threat.logs[0]}`);
-    if (firstEl) firstEl.scrollIntoView({ behavior:"smooth", block:"center" });
+    if (firstEl) firstEl.scrollIntoView({ behavior:'smooth', block:'center' });
   } else {
     highlightLogs([]);
   }
 }
 
-/* ─── Start scan ─────────────────────────────────────────────────────────── */
+/* ─────────────────────────────────────────────────────
+   START SCAN
+───────────────────────────────────────────────────── */
 function startScan() {
   if (phase === "scanning") return;
+  clearInterval(scanInterval);
 
-  // Reset state
   phase          = "scanning";
   visibleLogIds  = new Set();
   selectedThreat = null;
 
-  // UI reset
-  $logIdle.style.display  = "none";
+  $logIdle.style.display   = "none";
   $threatIdle.style.display = "none";
-  $threatList.classList.remove("hidden");
-  $threatList.innerHTML   = "";
-  $progressWrap.classList.remove("hidden");
-  $statsWrap.classList.add("hidden");
+  $threatList.style.display = "block";
+  $threatList.innerHTML    = "";
+  $progressWrap.style.display = "flex";
+  $statsWrap.style.display  = "none";
 
-  // Remove old log rows (keep idle placeholder hidden)
-  document.querySelectorAll(".log-row").forEach(el => el.remove());
+  document.querySelectorAll('.log-row').forEach(el => el.remove());
 
   $scanBtn.style.background = "#1a2744";
-  $scanBtn.style.color      = "#445";
+  $scanBtn.style.color      = "#445566";
   $scanBtn.style.cursor     = "not-allowed";
   $scanBtn.textContent      = "⏳ SCANNING...";
+  $genBtn.disabled          = true;
+  $genBtn.style.opacity     = ".4";
 
   $statusDot.style.background = "#ff9500";
   $statusDot.style.boxShadow  = "0 0 8px #ff9500";
   $statusDot.classList.add("pulsing");
   $statusLabel.textContent    = "SCANNING...";
+
+  $progressBar.style.width = "0%";
+  $progressPct.textContent = "0%";
 
   let idx = 0;
   scanInterval = setInterval(() => {
@@ -472,27 +672,23 @@ function startScan() {
       finishScan();
       return;
     }
-
     const log = LOGS[idx];
     visibleLogIds.add(log.id);
-
-    // Append log row
     $logStream.insertAdjacentHTML("beforeend", logRowHTML(log));
     $logStream.scrollTop = $logStream.scrollHeight;
 
-    // Update progress
     const pct = Math.round(((idx + 1) / LOGS.length) * 100);
     $progressBar.style.width = pct + "%";
     $progressPct.textContent = pct + "%";
 
-    // Re-render threats panel
     renderThreats();
-
     idx++;
   }, 220);
 }
 
-/* ─── Finish scan ────────────────────────────────────────────────────────── */
+/* ─────────────────────────────────────────────────────
+   FINISH SCAN
+───────────────────────────────────────────────────── */
 function finishScan() {
   phase = "done";
 
@@ -500,21 +696,377 @@ function finishScan() {
   $scanBtn.style.color      = "#fff";
   $scanBtn.style.cursor     = "pointer";
   $scanBtn.textContent      = "↺ RE-SCAN LOGS";
+  $genBtn.disabled          = false;
+  $genBtn.style.opacity     = "1";
 
   $statusDot.style.background = "#34c759";
   $statusDot.style.boxShadow  = "0 0 8px #34c759";
   $statusDot.classList.remove("pulsing");
   $statusLabel.textContent    = "ANALYSIS COMPLETE";
 
-  $progressWrap.classList.add("hidden");
-  $statsWrap.classList.remove("hidden");
+  $progressWrap.style.display = "none";
+  $statsWrap.style.display    = "flex";
 
-  document.getElementById("stat-logs").textContent     = LOGS.length;
-  document.getElementById("stat-threats").textContent  = THREATS.length;
-  document.getElementById("stat-critical").textContent = LOGS.filter(l => l.severity === "critical").length;
-  document.getElementById("stat-high").textContent     = LOGS.filter(l => l.severity === "high").length;
+  document.getElementById('stat-logs').textContent     = LOGS.length;
+  document.getElementById('stat-threats').textContent  = THREATS.length;
+  document.getElementById('stat-critical').textContent = LOGS.filter(l => l.severity === "critical").length;
+  document.getElementById('stat-high').textContent     = LOGS.filter(l => l.severity === "high").length;
 
   renderThreats();
+}
+
+/* ─────────────────────────────────────────────────────
+   CLOSE GEN MODAL
+───────────────────────────────────────────────────── */
+function closeGenModal() {
+  document.getElementById('gen-modal').classList.remove('open');
+  document.getElementById('gen-error').style.display = 'none';
+  document.getElementById('gen-spinner').style.display = 'block';
+  document.getElementById('gen-status-text').textContent = 'Generating New Threat Scenario…';
+  document.getElementById('gen-sub-text').textContent = 'Claude AI is synthesizing a new set of log entries and threat patterns. This may take a moment.';
+}
+
+function randInt(min, max) {
+  return Math.floor(Math.random() * (max - min + 1)) + min;
+}
+
+function pick(arr) {
+  return arr[randInt(0, arr.length - 1)];
+}
+
+function shuffle(arr) {
+  const copy = [...arr];
+  for (let i = copy.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [copy[i], copy[j]] = [copy[j], copy[i]];
+  }
+  return copy;
+}
+
+function pad2(n) {
+  return String(n).padStart(2, '0');
+}
+
+function toClock(totalSeconds) {
+  const h = Math.floor(totalSeconds / 3600) % 24;
+  const m = Math.floor((totalSeconds % 3600) / 60);
+  const s = totalSeconds % 60;
+  return `${pad2(h)}:${pad2(m)}:${pad2(s)}`;
+}
+
+function randomPrivateIP() {
+  const r = randInt(1, 3);
+  if (r === 1) return `192.168.${randInt(1, 4)}.${randInt(10, 240)}`;
+  if (r === 2) return `10.${randInt(0, 5)}.${randInt(0, 20)}.${randInt(10, 240)}`;
+  return `172.16.${randInt(0, 31)}.${randInt(10, 240)}`;
+}
+
+function randomExternalIP() {
+  const first = pick([41, 102, 154, 185, 197]);
+  return `${first}.${randInt(1, 223)}.${randInt(1, 223)}.${randInt(1, 223)}`;
+}
+
+function resetAndRunScenario(newData) {
+  LOGS = newData.logs;
+  THREATS = newData.threats;
+
+  closeGenModal();
+
+  phase = "idle";
+  visibleLogIds = new Set();
+  selectedThreat = null;
+
+  $logIdle.style.display = "none";
+  $threatIdle.style.display = "none";
+  document.querySelectorAll('.log-row').forEach(el => el.remove());
+  $statsWrap.style.display = "none";
+
+  setTimeout(() => startScan(), 250);
+}
+
+function generateLocalScenario() {
+  const users = ["kwame", "ama", "kofi", "naa", "abena", "yaw", "adwoa", "kojo", "it_admin", "registry_ops", "finance_user"];
+  const normalEvents = [
+    { action: "LOGIN_SUCCESS", resource: "/portal", status: 200, severity: "low", detail: "Normal login from campus network" },
+    { action: "FILE_ACCESS", resource: "/lms/content", status: 200, severity: "low", detail: "Routine access to course content" },
+    { action: "EMAIL_SYNC", resource: "/mail/exchange", status: 200, severity: "medium", detail: "Scheduled mailbox synchronization completed" },
+    { action: "VPN_CONNECT", resource: "/vpn/gateway", status: 200, severity: "medium", detail: "Authorized VPN connection established" }
+  ];
+
+  const threatTemplates = [
+    {
+      prefix: "LM",
+      name: "Lateral Movement",
+      type: "Post-Compromise Activity",
+      riskMin: 82,
+      riskMax: 95,
+      tags: ["lateral-movement", "internal-pivot", "credential-reuse"],
+      mitigations: [
+        "Isolate affected endpoints from internal VLANs",
+        "Force password reset for impacted user accounts",
+        "Revoke cached Kerberos/SSO tokens",
+        "Review SMB/RDP logs for additional pivot attempts",
+        "Deploy endpoint containment policy via EDR"
+      ],
+      buildLogs: () => {
+        const actor = pick(users);
+        const src = randomPrivateIP();
+        return [
+          { ip: src, user: actor, action: "AUTH_ANOMALY", resource: "/ad/auth", status: 401, severity: "high", detail: "Repeated authentication failures against domain controller" },
+          { ip: src, user: actor, action: "RDP_LOGIN", resource: "/rdp/finance-srv", status: 200, severity: "high", detail: "Unexpected RDP login to finance server outside assigned role" },
+          { ip: src, user: actor, action: "PRIV_ESC", resource: "/sudoers", status: 200, severity: "critical", detail: "Privilege escalation command executed on internal host" }
+        ];
+      },
+      describe: actor => `Account '${actor}' showed internal pivot behavior across multiple systems with privilege escalation indicators, suggesting post-compromise lateral movement.`
+    },
+    {
+      prefix: "DN",
+      name: "DNS Tunneling",
+      type: "Command & Control",
+      riskMin: 78,
+      riskMax: 93,
+      tags: ["dns-tunnel", "c2-beacon", "data-staging"],
+      mitigations: [
+        "Block suspicious domains and sinkhole lookups",
+        "Enable DNS query length and entropy detection",
+        "Restrict outbound DNS to approved resolvers only",
+        "Inspect egress traffic for covert channels",
+        "Run malware scans on source endpoints"
+      ],
+      buildLogs: () => {
+        const actor = pick(users);
+        const src = randomPrivateIP();
+        return [
+          { ip: src, user: actor, action: "DNS_QUERY", resource: "*.acad-update-sync.net", status: 0, severity: "high", detail: "High-volume encoded DNS queries to unusual domain" },
+          { ip: src, user: actor, action: "DNS_QUERY", resource: "*.acad-update-sync.net", status: 0, severity: "critical", detail: "Long subdomain DNS requests consistent with tunneling" }
+        ];
+      },
+      describe: actor => `Device tied to '${actor}' generated encoded DNS traffic patterns typical of covert command-and-control or data exfiltration tunneling.`
+    },
+    {
+      prefix: "AP",
+      name: "API Abuse",
+      type: "Application Attack",
+      riskMin: 75,
+      riskMax: 91,
+      tags: ["api-abuse", "token-misuse", "rate-anomaly"],
+      mitigations: [
+        "Revoke and rotate compromised API tokens",
+        "Enforce stricter API rate limiting by IP and user",
+        "Add anomaly-based throttling on sensitive endpoints",
+        "Require signed requests for bulk data endpoints",
+        "Audit API gateway logs for related abuse chains"
+      ],
+      buildLogs: () => {
+        const actor = pick(users);
+        const ext = randomExternalIP();
+        return [
+          { ip: ext, user: actor, action: "API_CALL", resource: "/api/student-records/export", status: 429, severity: "high", detail: "Burst API requests exceeded expected rate patterns" },
+          { ip: ext, user: actor, action: "TOKEN_REUSE", resource: "/api/auth/token", status: 200, severity: "critical", detail: "Single API token reused across multiple source sessions" }
+        ];
+      },
+      describe: actor => `Observed API consumption associated with '${actor}' shows token misuse and abnormal burst behavior consistent with scripted endpoint abuse.`
+    },
+    {
+      prefix: "PH",
+      name: "Phishing Callback Activity",
+      type: "Initial Access",
+      riskMin: 74,
+      riskMax: 90,
+      tags: ["phishing", "malicious-callback", "user-execution"],
+      mitigations: [
+        "Block callback domains at DNS and proxy layers",
+        "Reset credentials for impacted mailbox users",
+        "Force endpoint malware scan and quarantine if needed",
+        "Hunt for similar URLs in email gateway logs",
+        "Deliver targeted phishing awareness refresh"
+      ],
+      buildLogs: () => {
+        const actor = pick(users);
+        const ext = randomExternalIP();
+        return [
+          { ip: randomPrivateIP(), user: actor, action: "EMAIL_CLICK", resource: "hxxps://staff-benefits-check.co/login", status: 200, severity: "high", detail: "User clicked suspicious off-domain login link" },
+          { ip: ext, user: actor, action: "CALLBACK", resource: "/beacon/init", status: 200, severity: "critical", detail: "Endpoint made outbound callback after suspicious email interaction" }
+        ];
+      },
+      describe: actor => `Activity linked to '${actor}' indicates likely phishing-triggered execution followed by external callback traffic from a potentially compromised endpoint.`
+    },
+    {
+      prefix: "DD",
+      name: "DDoS Recon Activity",
+      type: "External Reconnaissance",
+      riskMin: 68,
+      riskMax: 86,
+      tags: ["ddos-precursor", "recon", "service-probing"],
+      mitigations: [
+        "Apply upstream rate-limits and SYN protection",
+        "Geo-filter hostile scanner ranges where feasible",
+        "Harden internet-facing services and close unused ports",
+        "Enable auto-scaling and CDN shielding for web tiers",
+        "Create temporary WAF rules for reconnaissance signatures"
+      ],
+      buildLogs: () => {
+        const ext = randomExternalIP();
+        return [
+          { ip: ext, user: "anonymous", action: "PORT_SCAN", resource: "NETWORK_EDGE", status: 0, severity: "high", detail: "Sequential probing of web and admin ports from external host" },
+          { ip: ext, user: "anonymous", action: "HTTP_FLOOD_TEST", resource: "/admissions", status: 503, severity: "high", detail: "Short burst traffic spike suggests DDoS capability testing" }
+        ];
+      },
+      describe: () => "External reconnaissance and flood-style probe traffic indicate possible preparation for a broader denial-of-service campaign."
+    }
+  ];
+
+  let idCounter = 1;
+  let sec = randInt(0, 23) * 3600 + randInt(0, 59) * 60 + randInt(0, 59);
+  const logs = [];
+  const threats = [];
+  const targetLogs = randInt(12, 18);
+
+  function pushLog(base) {
+    sec = (sec + randInt(8, 120)) % 86400;
+    logs.push({ id: idCounter++, time: toClock(sec), ...base });
+  }
+
+  for (let i = 0; i < randInt(2, 4); i++) {
+    const normal = pick(normalEvents);
+    pushLog({ ...normal, ip: randomPrivateIP(), user: pick(users) });
+  }
+
+  const selectedTemplates = shuffle(threatTemplates).slice(0, randInt(3, 5));
+  selectedTemplates.forEach((tpl, idx) => {
+    const entries = tpl.buildLogs();
+    const refs = [];
+    entries.forEach(e => {
+      pushLog(e);
+      refs.push(logs[logs.length - 1].id);
+    });
+    const actor = entries[0] && entries[0].user ? entries[0].user : "unknown";
+    threats.push({
+      id: `${tpl.prefix}${String(idx + 1).padStart(3, '0')}`,
+      name: tpl.name,
+      type: tpl.type,
+      riskScore: randInt(tpl.riskMin, tpl.riskMax),
+      logs: refs,
+      description: tpl.describe(actor),
+      mitigations: tpl.mitigations,
+      iocTags: tpl.tags
+    });
+  });
+
+  while (logs.length < targetLogs) {
+    const normal = pick(normalEvents);
+    pushLog({ ...normal, ip: randomPrivateIP(), user: pick(users) });
+  }
+
+  return { logs, threats };
+}
+
+function normalizeScenarioData(parsed) {
+  if (!parsed || !Array.isArray(parsed.logs) || !Array.isArray(parsed.threats)) {
+    throw new Error("Scenario data is invalid.");
+  }
+
+  const normalizedLogs = parsed.logs.map((log, idx) => ({
+    id: idx + 1,
+    time: log.time || toClock(randInt(0, 86399)),
+    ip: log.ip || randomPrivateIP(),
+    user: log.user || "unknown",
+    action: log.action || "EVENT",
+    resource: log.resource || "/resource",
+    status: Number.isFinite(Number(log.status)) ? Number(log.status) : 200,
+    severity: ["low", "medium", "high", "critical"].includes(log.severity) ? log.severity : "medium",
+    detail: log.detail || "Generated event"
+  }));
+
+  const maxId = normalizedLogs.length;
+  const normalizedThreats = parsed.threats.map((th, idx) => {
+    const refs = Array.isArray(th.logs) ? th.logs.map(Number).filter(n => n >= 1 && n <= maxId) : [];
+    return {
+      id: th.id || `TH${String(idx + 1).padStart(3, '0')}`,
+      name: th.name || `Threat ${idx + 1}`,
+      type: th.type || "Threat Activity",
+      riskScore: Math.max(60, Math.min(99, Number(th.riskScore) || randInt(70, 95))),
+      logs: refs.length ? refs : [1],
+      description: th.description || "Suspicious correlated activity detected across network logs.",
+      mitigations: Array.isArray(th.mitigations) && th.mitigations.length ? th.mitigations.slice(0, 5) : [
+        "Isolate affected systems",
+        "Rotate potentially exposed credentials",
+        "Review endpoint and network telemetry",
+        "Block malicious indicators",
+        "Escalate to incident response team"
+      ],
+      iocTags: Array.isArray(th.iocTags) && th.iocTags.length ? th.iocTags.slice(0, 4) : ["suspicious-activity"]
+    };
+  });
+
+  return { logs: normalizedLogs, threats: normalizedThreats };
+}
+
+async function generateScenarioFromClaude(apiKey) {
+  const prompt = `Generate JSON only with keys logs and threats for a realistic university cybersecurity scenario in West Africa. Use 12-18 logs, 3-5 threats, each threat references valid log ids, severity in low|medium|high|critical, riskScore 60-99, include a mix of normal and malicious events, and do not reuse the default brute-force scenario.`;
+
+  const response = await fetch("https://api.anthropic.com/v1/messages", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "x-api-key": apiKey,
+      "anthropic-version": "2023-06-01"
+    },
+    body: JSON.stringify({
+      model: "claude-sonnet-4-20250514",
+      max_tokens: 2200,
+      messages: [{ role: "user", content: prompt }]
+    })
+  });
+
+  if (!response.ok) {
+    throw new Error(`API error: ${response.status} ${response.statusText}`);
+  }
+
+  const data = await response.json();
+  const rawText = (data.content || []).map(b => b.text || "").join("").trim();
+  const jsonText = rawText
+    .replace(/^```json\s*/i, "")
+    .replace(/^```\s*/i, "")
+    .replace(/\s*```$/, "")
+    .trim();
+  return normalizeScenarioData(JSON.parse(jsonText));
+}
+
+/* ─────────────────────────────────────────────────────
+   GENERATE SCENARIO
+───────────────────────────────────────────────────── */
+async function generateScenario() {
+  if (phase === "scanning") return;
+
+  clearInterval(scanInterval);
+  phase = "idle";
+
+  const modal = document.getElementById('gen-modal');
+  modal.classList.add('open');
+  document.getElementById('gen-error').style.display = 'none';
+  document.getElementById('gen-spinner').style.display = 'block';
+  document.getElementById('gen-status-text').textContent = 'Generating New Threat Scenario…';
+  document.getElementById('gen-sub-text').textContent = 'Preparing a fresh randomized scenario.';
+
+  const apiKey = (window.CLAUDE_API_KEY || localStorage.getItem('CLAUDE_API_KEY') || "").trim();
+
+  if (!apiKey) {
+    await new Promise(r => setTimeout(r, 500));
+    resetAndRunScenario(generateLocalScenario());
+    return;
+  }
+
+  try {
+    document.getElementById('gen-sub-text').textContent = 'Contacting Claude AI for a fresh scenario.';
+    const scenario = await generateScenarioFromClaude(apiKey);
+    resetAndRunScenario(scenario);
+  } catch (err) {
+    console.warn('Claude scenario generation failed, falling back locally:', err);
+    document.getElementById('gen-sub-text').textContent = 'Cloud generation unavailable. Falling back to local generator.';
+    await new Promise(r => setTimeout(r, 500));
+    resetAndRunScenario(generateLocalScenario());
+  }
 }
 </script>
 </body>
